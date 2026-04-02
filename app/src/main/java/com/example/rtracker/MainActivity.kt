@@ -27,37 +27,20 @@ import com.example.rtracker.ui.theme.RTrackerTheme
 import com.example.rtracker.domain.model.Asset
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: AssetViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+
+        val db = DatabaseProvider.getDatabase(this)
+        val api = ApiProvider.createSyncApi("http://10.0.2.2:3000/")
+        val repository = AssetSnapshotRepository(api, db)
+
         setContent {
-            RTrackerTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    val errorMessage = viewModel.errorMessage
+            val vm: AssetListViewModel = viewModel(
+                factory = AssetListViewModelFactory(repository)
+            )
 
-                    when {
-                        viewModel.isLoading -> {
-                            LoadingScreen(modifier = Modifier.padding(innerPadding))
-                        }
-
-                        errorMessage != null -> {
-                            ErrorScreen(
-                                message = errorMessage,
-                                modifier = Modifier.padding(innerPadding)
-                            )
-                        }
-
-                        else -> {
-                            AssetList(
-                                assets = viewModel.assets,
-                                modifier = Modifier.padding(innerPadding)
-                            )
-                        }
-                    }
-                }
-            }
+            AssetListScreen(viewModel = vm)
         }
     }
 }
